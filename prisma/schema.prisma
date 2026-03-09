@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum UserRole {
+  ADMINISTRADOR  // Administrador del sistema (todos los permisos)
+  ADMINEMPRESA   // Administrador de empresa (todos los permisos dentro de una empresa)
+  CONTADOR       // Contador (asociado a una o más empresas)
+}
+
+// ==================== MODELS ====================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String   // Hashed
+  firstName String
+  lastName  String
+  role      UserRole @default(CONTADOR)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  companies CompanyMember[]
+
+  @@map("users")
+}
+
+model Company {
+  id            String   @id @default(cuid())
+  ruc           String   @unique
+  name          String
+  legalName     String
+  address       String?
+  phone         String?
+  email         String?
+  currency      String   @default("PEN")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relaciones
+  members CompanyMember[]
+
+  @@map("companies")
+}
+
+// Relación muchos a muchos: Usuarios <-> Empresas
+model CompanyMember {
+  id        String   @id @default(cuid())
+  userId    String
+  companyId String
+  role      UserRole @default(CONTADOR)
+  joinedAt  DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, companyId])
+  @@map("company_members")
+}
